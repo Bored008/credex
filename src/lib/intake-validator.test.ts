@@ -105,4 +105,34 @@ describe("intake-validator", () => {
       expect(res.details && res.details.length).toBeGreaterThan(0);
     }
   });
+
+  it("rejects cachedPrefixTokens greater than avgInputTokens", () => {
+    const invalidPrefix = JSON.stringify({
+      workloads: [
+        {
+          id: "bad-prefix",
+          label: "Bad Prefix",
+          modelId: "openai/gpt-6-luna",
+          taskType: "chat",
+          qualityPreference: "cheapest",
+          requestsPerMonth: 10000,
+          avgInputTokens: 500,
+          avgOutputTokens: 100,
+          cachedPrefixTokens: 2000,
+          cacheHitRate: 0.8,
+          batchableShare: 0,
+          allowProviderSwitch: true,
+          enableRouting: false,
+        },
+      ],
+      inferredFields: [],
+      assumptions: [],
+    });
+
+    const res = validateIntakeOutput(invalidPrefix);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.details?.join(" ")).toContain("cachedPrefixTokens");
+    }
+  });
 });

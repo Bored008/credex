@@ -24,8 +24,17 @@ function getPool(): Pool | null {
 }
 
 // Local dev / demo fallback store when DATABASE_URL is not configured.
-const memoryReports = new Map<string, PublicReport>();
-const memoryLeads: Array<LeadPayload & { reportSlug: string; createdAt: string }> = [];
+// Stored on globalThis so Next.js dev HMR / route bundles share the same store.
+const globalForDb = globalThis as typeof globalThis & {
+  __llmleaksMemoryReports?: Map<string, PublicReport>;
+  __llmleaksMemoryLeads?: Array<LeadPayload & { reportSlug: string; createdAt: string }>;
+};
+const memoryReports =
+  globalForDb.__llmleaksMemoryReports ??
+  (globalForDb.__llmleaksMemoryReports = new Map<string, PublicReport>());
+const memoryLeads =
+  globalForDb.__llmleaksMemoryLeads ??
+  (globalForDb.__llmleaksMemoryLeads = []);
 
 export function isPostgresConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL?.trim());

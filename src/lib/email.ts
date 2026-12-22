@@ -4,6 +4,27 @@ export interface SendReportEmailResult {
   reason?: string;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function sanitizeHttpUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall back to safe empty anchor if URL is invalid
+  }
+  return "#";
+}
+
 /**
  * Send a transactional email with the shareable report link via Resend REST API.
  * Gracefully skips when RESEND_API_KEY is not configured.
@@ -26,16 +47,20 @@ export async function sendReportLinkEmail(params: {
     };
   }
 
+  const safeSavings = escapeHtml(params.annualSavingsFormatted);
+  const safeLever = escapeHtml(params.topLeverLabel);
+  const safeUrl = escapeHtml(sanitizeHttpUrl(params.reportUrl));
+
   const subject = `Your LLMLeaks savings report (${params.annualSavingsFormatted}/yr opportunity)`;
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0f172a; line-height: 1.5; max-width: 560px; margin: 0 auto; padding: 24px;">
       <h2 style="margin: 0 0 12px;">Your LLM Cost Audit is Ready</h2>
       <p style="margin: 0 0 16px; color: #334155;">
-        We found an estimated <strong>${params.annualSavingsFormatted}/year</strong> in savings across the 5-lever optimization pipeline.
-        Your biggest lever is <strong>${params.topLeverLabel}</strong>.
+        We found an estimated <strong>${safeSavings}/year</strong> in savings across the 5-lever optimization pipeline.
+        Your biggest lever is <strong>${safeLever}</strong>.
       </p>
       <p style="margin: 0 0 24px;">
-        <a href="${params.reportUrl}" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 600;">
+        <a href="${safeUrl}" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 600;">
           Open Shareable Report
         </a>
       </p>

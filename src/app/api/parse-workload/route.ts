@@ -240,7 +240,7 @@ export async function POST(request: Request) {
           ? "AI intake timed out after 8 seconds. Please use the manual form below."
           : "AI intake is temporarily unavailable. Please use the manual form below.",
       },
-      { status: 504 },
+      { status: timedOut ? 504 : 502 },
     );
   } finally {
     clearTimeout(timeout);

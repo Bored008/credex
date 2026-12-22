@@ -40,7 +40,14 @@ function parsePositiveNumber(value: string, fallback: number, min: number, max: 
 export function WorkloadForm({ workloads, onChange }: WorkloadFormProps) {
   function updateLine(index: number, patch: Partial<WorkloadLine>) {
     onChange(
-      workloads.map((wl, i) => (i === index ? { ...wl, ...patch } : wl)),
+      workloads.map((wl, i) => {
+        if (i !== index) return wl;
+        const next = { ...wl, ...patch };
+        if (next.cachedPrefixTokens > next.avgInputTokens) {
+          next.cachedPrefixTokens = next.avgInputTokens;
+        }
+        return next;
+      }),
     );
   }
 

@@ -37,6 +37,9 @@ export const WorkloadLineSchema = z.object({
   allowProviderSwitch: z.boolean().default(true),
   /** Whether the user wants smart routing between a primary and lighter model */
   enableRouting: z.boolean().default(true),
+}).refine((w) => w.cachedPrefixTokens <= w.avgInputTokens, {
+  message: "cachedPrefixTokens cannot exceed avgInputTokens.",
+  path: ["cachedPrefixTokens"],
 });
 
 export type WorkloadLine = z.infer<typeof WorkloadLineSchema>;

@@ -4,7 +4,15 @@ const DEFAULT_DAILY_CAP_USD = 4.5;
 const ESTIMATE_PER_REQUEST_USD = 0.005;
 
 // In-memory UTC daily counter fallback when DATABASE_URL is unset
-const memoryUsage = new Map<string, { reservedUsd: number; spentUsd: number; requestCount: number }>();
+const globalForSpend = globalThis as typeof globalThis & {
+  __llmleaksMemoryUsage?: Map<string, { reservedUsd: number; spentUsd: number; requestCount: number }>;
+};
+const memoryUsage =
+  globalForSpend.__llmleaksMemoryUsage ??
+  (globalForSpend.__llmleaksMemoryUsage = new Map<
+    string,
+    { reservedUsd: number; spentUsd: number; requestCount: number }
+  >());
 
 function utcDateKey(): string {
   return new Date().toISOString().slice(0, 10);

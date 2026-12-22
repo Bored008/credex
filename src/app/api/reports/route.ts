@@ -7,9 +7,27 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 function resolveBaseUrl(request: Request): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore malformed NEXT_PUBLIC_SITE_URL and fall back
+    }
+  }
   const origin = request.headers.get("origin");
-  if (origin) return origin.replace(/\/+$/, "");
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Reject malformed or non-HTTP Origin headers
+    }
+  }
   return "http://localhost:3000";
 }
 

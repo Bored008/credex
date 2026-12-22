@@ -7,7 +7,12 @@ export interface RateLimitResult {
 }
 
 // Local dev fallback when UPSTASH_REDIS_REST_* env vars are not set.
-const memoryBuckets = new Map<string, number[]>();
+const globalForRl = globalThis as typeof globalThis & {
+  __llmleaksMemoryBuckets?: Map<string, number[]>;
+};
+const memoryBuckets =
+  globalForRl.__llmleaksMemoryBuckets ??
+  (globalForRl.__llmleaksMemoryBuckets = new Map<string, number[]>());
 
 export async function checkRateLimit(params: {
   key: string;
