@@ -165,7 +165,7 @@ export function ResultsView({
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#065f46]/30 bg-[#0c1222] px-6 py-5 text-white sm:px-7">
           <div className="max-w-2xl">
             <p className="text-sm font-semibold text-white">
-              Monthly spend is over $1,000, so committed capacity pays back
+              Monthly savings exceed $1,000, so committed capacity pays back
               right away.
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300 tabular-nums">
@@ -191,20 +191,33 @@ export function ResultsView({
 
       {audit.spendTierCta === "lean_stack" && (
         <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] px-6 py-5 text-[#92400e] sm:px-7">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[#b45309]">
-                Your bill is already under $50 per month.
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-[#b45309]">
+                  Your estimated savings are under $50 per month.
+                </p>
+                <span className="shrink-0 rounded-full border border-[#fcd34d] bg-white px-2.5 py-0.5 text-xs font-medium text-[#b45309]">
+                  Lean stack
+                </span>
+              </div>
               <p className="mt-1 text-xs leading-relaxed text-[#92400e]">
                 Skip committed capacity and complex routing for now. Keep one
-                low-cost model, watch for provider price drops, and run this
-                audit again once monthly spend crosses $500 to $1,000.
+                low-cost model, get notified when provider prices drop for your
+                stack, and run this audit again once monthly savings exceed $50
+                to $1,000.
               </p>
             </div>
-            <span className="shrink-0 rounded-full border border-[#fcd34d] bg-white px-2.5 py-1 text-xs font-medium text-[#b45309]">
-              Lean stack
-            </span>
+            {!isPublicShareView && onOpenSaveModal && (
+              <button
+                type="button"
+                onClick={onOpenSaveModal}
+                aria-label="Tell me when prices drop for my stack"
+                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#b45309]/30 bg-white px-4 py-2 text-xs font-semibold text-[#b45309] transition hover:bg-[#fef3c7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b45309] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffbeb]"
+              >
+                Tell me when prices drop for my stack
+              </button>
+            )}
           </div>
         </div>
       )}

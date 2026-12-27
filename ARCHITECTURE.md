@@ -23,6 +23,17 @@ flowchart LR
     DB -->|Query ONLY reports table| SHARE[GET /r/slug<br/>PII-Free + next/og Card]
 ```
 
+## Why This Stack
+
+| Choice | Why it fits LLMLeaks | What we skipped & why |
+|---|---|---|
+| **Next.js 15 App Router** | Single repo handles client-side instant calculation, server-only API routes (`POST /api/parse-workload`, `POST /api/reports`), SSR share pages (`/r/[slug]`), and built-in dynamic `next/og` PNG cards without separate deployment pipelines. | Plain SPA + separate Express/FastAPI backend — adds CORS, dual deploys, and extra latency for a tool with only two API routes. |
+| **Strict TypeScript (`tsc --noEmit`)** | Catches unit mismatches, missing provider rules, and nullable model lookups at compile time across the pure math engine and API handlers. | Untyped JavaScript — unacceptable for penny-reconciled financial math and multi-provider pricing matrices. |
+| **Tailwind CSS v4** | Zero-runtime CSS with minimal client payload and fast responsive layout iteration across mobile and desktop audit views. | Heavy UI component libraries (MUI, Ant Design, Chart.js/Recharts) — bloat the bundle for a single-page calculator whose chart is a lightweight accessible SVG. |
+| **Zod (`zod` v3)** | One shared schema validates `localStorage` state, API payloads, database JSON, and untrusted LLM intake output (`IntakeResponseSchema`), keeping boundary rules in one place. | Duplicated manual `if` checks or separate client/server DTOs — drifts easily when fields or bounds change. |
+| **Vitest** | Native ESM/TypeScript execution, sub-second watch/run loop, and direct route-handler testing without spinning up a live server. | Jest + Babel/ts-jest config overhead — slower setup and extra tooling for a small TypeScript repo. |
+| **Minimal server deps (`pg` directly)** | Three simple tables (`reports`, `leads`, `llm_usage_daily`) with explicit SQL isolation and atomic conditional `UPDATE` for the daily UTC spend cap. | Heavy ORM (Prisma/TypeORM) — unnecessary cold-start and migration complexity for three tables and a handful of queries. |
+
 ## Module Boundaries
 - **Pure Domain (`src/data/`, `src/lib/schema.ts`, `src/lib/cost-engine.ts`, `src/lib/intake-validator.ts`)**: Zero React, zero network, zero database coupling. Single shared Zod schema validates form persistence, API requests, DB JSON, and LLM output.
 - **Boundary Adapters (`src/lib/db.ts`, `src/lib/spend-cap.ts`, `src/lib/rate-limit.ts`, `src/lib/email.ts`)**: Driven strictly by environment variables (`DATABASE_URL`, `UPSTASH_REDIS_REST_*`, `RESEND_API_KEY`). Gracefully fall back to safe local in-memory mode when unset.

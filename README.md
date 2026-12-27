@@ -2,7 +2,7 @@
 
 Free, transparent LLM API cost optimizer built for **Meterline**. Audit your monthly workloads across **6 verified providers** (OpenAI, Anthropic, Google Gemini, Mistral AI, DeepSeek, Groq) using a penny-reconciled 5-lever pipeline with zero double-counting.
 
-## What Works Today (Day 1 — `2026-12-22`)
+## Current Implementation Status
 - **Pure deterministic 5-lever cost engine** (`src/lib/cost-engine.ts`):
   1. Model downgrade (respecting task safety floors)
   2. Smart routing (with rule-based `$0` vs classifier overhead)
@@ -11,9 +11,14 @@ Free, transparent LLM API cost optimizer built for **Meterline**. Audit your mon
   5. Meterline committed capacity (`20%` off the optimized self-serve bill `C4`, never off bloated `C0`)
 - **Penny reconciliation invariant**: `C0 - (S1 + S2 + S3 + S4 + S5) === C5` within `1e-9`.
 - **Optional server-side AI intake** (`POST /api/parse-workload`) with 2,000-char cap, 8s timeout, Upstash IP rate limit, atomic UTC daily spend cap, strict Zod validation, `inferredFields[]` review gate, and clean fallback when `ENABLE_AI_INTAKE=false`.
-- **Multi-line workload editor** with `localStorage` v1 persistence and `>$1,000/mo` & `<$50/mo` honest CTAs.
+- **Multi-line workload editor** with `localStorage` v1 persistence and honest monthly-savings tier CTAs (`>$1,000/mo` vs `<$50/mo`).
 - **Zero-dependency accessible SVG waterfall chart** (`LeverWaterfallChart.tsx`).
 - **Shareable PII-free report URLs** (`/r/[slug]`) with dynamic `next/og` OpenGraph savings cards.
+
+## Deployment & Demo Links (To Be Filled In)
+- **Live URL**: _Pending — paste the real deployed Vercel/production URL here after deploying._
+- **Screenshots**: _Pending — add real desktop and mobile screenshots after deployment._
+- **Demo Video**: _Pending — paste the real walkthrough video link here after recording._
 
 ## Quick Start
 

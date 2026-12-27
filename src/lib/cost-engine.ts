@@ -583,10 +583,12 @@ export function calculateAuditCost(workloads: readonly WorkloadLine[]): AuditCos
     curr.savingsMonthlyUsd > best.savingsMonthlyUsd ? curr : best,
   );
 
+  const totalSavingsMonthlyUsd = c0 - c5;
+
   let spendTierCta: SpendTierCta = "standard";
-  if (c0 > HIGH_SPEND_CTA_THRESHOLD_USD) {
+  if (totalSavingsMonthlyUsd > HIGH_SPEND_CTA_THRESHOLD_USD) {
     spendTierCta = "meterline_high";
-  } else if (c0 < LEAN_STACK_THRESHOLD_USD) {
+  } else if (totalSavingsMonthlyUsd < LEAN_STACK_THRESHOLD_USD) {
     spendTierCta = "lean_stack";
   }
 
@@ -605,9 +607,9 @@ export function calculateAuditCost(workloads: readonly WorkloadLine[]): AuditCos
     c5MeterlineMonthlyUsd: c5,
     selfServeSavingsMonthlyUsd: c0 - c4,
     selfServeSavingsAnnualUsd: (c0 - c4) * 12,
-    totalSavingsMonthlyUsd: c0 - c5,
-    totalSavingsAnnualUsd: (c0 - c5) * 12,
-    totalSavingsPct: pct(c0 - c5),
+    totalSavingsMonthlyUsd,
+    totalSavingsAnnualUsd: totalSavingsMonthlyUsd * 12,
+    totalSavingsPct: pct(totalSavingsMonthlyUsd),
     reconciliationDiffUsd,
     levers,
     topLever,

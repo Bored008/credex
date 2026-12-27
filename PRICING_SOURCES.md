@@ -29,6 +29,6 @@
 | **Groq** | GPT-OSS 120B | 2 | `$0.15 / $0.60` | 1,024 | `0.50× / 1.00×` (120m TTL) | 50% off (24h–7d) | **No** | https://groq.com/pricing | Auto cache 50% off input. |
 | **Groq** | GPT-OSS 20B | 1 | `$0.075 / $0.30` | 1,024 | `0.50× / 1.00×` (120m TTL) | 50% off (24h–7d) | **No** | https://groq.com/pricing | Auto cache 50% off input. |
 
-## Verification Status (Day 1 — `2026-12-22`)
-- Catalog frozen from the approved plan snapshot.
-- Pending Day 1 manual browser spot-check for exact revision IDs on `GPT-6.3/6.2 Astra`, `GPT-6.2/6.1 Sol` cached read, `Mistral Large 4`, and `Gemini 4 Hydrogen` cached read.
+## Verification Status (Snapshot — `2026-12-22`)
+- Catalog frozen from the approved plan snapshot (`2026-12-22`); all verified pricing rows above remain unchanged.
+- **Not yet verified via live browser check**: exact revision IDs and cached-read bands for `GPT-6.3/6.2 Astra`, `GPT-6.2/6.1 Sol` cached read, `Mistral Large 4`, and `Gemini 4 Hydrogen` cached read have not been manually inspected in a browser against the live provider pricing pages yet. Treat those four entries as snapshot values pending live confirmation.

@@ -186,13 +186,59 @@ describe("cost-engine", () => {
     );
   });
 
-  it("classifies spendTierCta honestly for >$1,000/mo and <$50/mo workloads", () => {
+  it("classifies spendTierCta honestly based on totalSavingsMonthlyUsd thresholds", () => {
     const startup = calculateAuditCost(DEFAULT_STARTUP_WORKLOADS);
-    expect(startup.c0BaselineMonthlyUsd).toBeGreaterThan(1_000);
+    expect(startup.totalSavingsMonthlyUsd).toBeGreaterThan(1_000);
     expect(startup.spendTierCta).toBe("meterline_high");
 
     const lean = calculateAuditCost(DEFAULT_LEAN_WORKLOADS);
-    expect(lean.c0BaselineMonthlyUsd).toBeLessThan(50);
+    expect(lean.totalSavingsMonthlyUsd).toBeLessThan(50);
     expect(lean.spendTierCta).toBe("lean_stack");
+
+    // High baseline spend (>$50/mo) but low total savings (<$50/mo) must get lean_stack
+    const moderateSpendLowSavings = calculateAuditCost([
+      {
+        id: "low-savings-moderate-spend",
+        label: "Already Efficient Moderate Workload",
+        modelId: "openai/gpt-6.3-astra",
+        taskType: "chat",
+        qualityPreference: "frontier",
+        requestsPerMonth: 6_000,
+        avgInputTokens: 1_000,
+        avgOutputTokens: 500,
+        cachedPrefixTokens: 0,
+        cacheHitRate: 0,
+        batchableShare: 0,
+        allowProviderSwitch: false,
+        enableRouting: false,
+      },
+    ]);
+    expect(moderateSpendLowSavings.c0BaselineMonthlyUsd).toBeCloseTo(210, 9);
+    expect(moderateSpendLowSavings.totalSavingsMonthlyUsd).toBeCloseTo(42, 9);
+    expect(moderateSpendLowSavings.reconciliationDiffUsd).toBeLessThan(EPSILON);
+    expect(moderateSpendLowSavings.spendTierCta).toBe("lean_stack");
+
+    // High baseline spend (>$1,000/mo) with <=$1,000/mo savings must NOT get meterline_high
+    const highSpendModerateSavings = calculateAuditCost([
+      {
+        id: "moderate-savings-high-spend",
+        label: "Already Efficient High-Spend Workload",
+        modelId: "openai/gpt-6.3-astra",
+        taskType: "chat",
+        qualityPreference: "frontier",
+        requestsPerMonth: 40_000,
+        avgInputTokens: 1_000,
+        avgOutputTokens: 500,
+        cachedPrefixTokens: 0,
+        cacheHitRate: 0,
+        batchableShare: 0,
+        allowProviderSwitch: false,
+        enableRouting: false,
+      },
+    ]);
+    expect(highSpendModerateSavings.c0BaselineMonthlyUsd).toBeCloseTo(1_400, 9);
+    expect(highSpendModerateSavings.totalSavingsMonthlyUsd).toBeCloseTo(280, 9);
+    expect(highSpendModerateSavings.reconciliationDiffUsd).toBeLessThan(EPSILON);
+    expect(highSpendModerateSavings.spendTierCta).toBe("standard");
   });
 });
