@@ -68,29 +68,47 @@ export function OptimizerApp() {
   }
 
   return (
-    <div className="space-y-8">
-      <IntakeBox onApplyWorkloads={handleApplyFromIntake} />
+    <div className="space-y-10">
+      <section aria-label="Workload intake">
+        <IntakeBox onApplyWorkloads={handleApplyFromIntake} />
+      </section>
 
       {lastInferredCount > 0 && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-900">
-          Applied AI-extracted workloads with{" "}
-          <strong>{lastInferredCount}</strong> inferred field(s). Double-check
-          numbers below before sharing.
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-[var(--amber-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--amber)]"
+        >
+          <p>
+            Applied extracted workloads with{" "}
+            <strong className="font-semibold tabular-nums">
+              {lastInferredCount}
+            </strong>{" "}
+            inferred {lastInferredCount === 1 ? "field" : "fields"}. Review the
+            numbers below before sharing this report.
+          </p>
         </div>
       )}
 
-      <WorkloadForm
-        workloads={workloads}
-        onChange={(next) => {
-          setWorkloads(next);
-          setLastInferredCount(0);
-        }}
-      />
+      <section aria-label="Workload editor">
+        <WorkloadForm
+          workloads={workloads}
+          onChange={(next) => {
+            setWorkloads(next);
+            setLastInferredCount(0);
+          }}
+        />
+      </section>
 
-      <ResultsView
-        audit={audit}
-        onOpenSaveModal={() => setSaveOpen(true)}
-      />
+      <section
+        id="results"
+        aria-label="Audit results"
+        className="scroll-mt-20"
+      >
+        <ResultsView
+          audit={audit}
+          onOpenSaveModal={() => setSaveOpen(true)}
+        />
+      </section>
 
       <SaveReportModal
         isOpen={saveOpen}

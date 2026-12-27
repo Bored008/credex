@@ -12,8 +12,9 @@ interface ChartRow {
   end: number;
   valueLabel: string;
   deltaLabel?: string;
+  kind: "total" | "savings" | "meterline";
   fill: string;
-  stroke: string;
+  connectorFrom?: number;
 }
 
 export function LeverWaterfallChart({ audit }: LeverWaterfallChartProps) {
@@ -21,183 +22,307 @@ export function LeverWaterfallChart({ audit }: LeverWaterfallChartProps) {
 
   const rows: ChartRow[] = [
     {
-      label: "Baseline (C0)",
+      label: "Baseline bill",
       start: 0,
       end: audit.c0BaselineMonthlyUsd,
       valueLabel: formatUsd(audit.c0BaselineMonthlyUsd),
-      fill: "#334155",
-      stroke: "#1e293b",
+      kind: "total",
+      fill: "#0c1222",
     },
     {
-      label: "1. Downgrade",
+      label: "Model downgrade",
       start: audit.c1AfterDowngradeMonthlyUsd,
       end: audit.c0BaselineMonthlyUsd,
       valueLabel: `-${formatUsd(audit.s1DowngradeMonthlyUsd)}`,
-      deltaLabel: `${audit.levers[0]?.savingsPctOfBaseline.toFixed(0)}%`,
-      fill: "#10b981",
-      stroke: "#047857",
+      deltaLabel: `${audit.levers[0]?.savingsPctOfBaseline.toFixed(0) ?? "0"}%`,
+      kind: "savings",
+      fill: "#059669",
+      connectorFrom: audit.c0BaselineMonthlyUsd,
     },
     {
-      label: "2. Routing",
+      label: "Smart routing",
       start: audit.c2AfterRoutingMonthlyUsd,
       end: audit.c1AfterDowngradeMonthlyUsd,
       valueLabel: `-${formatUsd(audit.s2RoutingMonthlyUsd)}`,
-      deltaLabel: `${audit.levers[1]?.savingsPctOfBaseline.toFixed(0)}%`,
-      fill: "#34d399",
-      stroke: "#059669",
+      deltaLabel: `${audit.levers[1]?.savingsPctOfBaseline.toFixed(0) ?? "0"}%`,
+      kind: "savings",
+      fill: "#10b981",
+      connectorFrom: audit.c1AfterDowngradeMonthlyUsd,
     },
     {
-      label: "3. Caching",
+      label: "Prompt caching",
       start: audit.c3AfterCachingMonthlyUsd,
       end: audit.c2AfterRoutingMonthlyUsd,
       valueLabel: `-${formatUsd(audit.s3CachingMonthlyUsd)}`,
-      deltaLabel: `${audit.levers[2]?.savingsPctOfBaseline.toFixed(0)}%`,
-      fill: "#0ea5e9",
-      stroke: "#0369a1",
+      deltaLabel: `${audit.levers[2]?.savingsPctOfBaseline.toFixed(0) ?? "0"}%`,
+      kind: "savings",
+      fill: "#0d9488",
+      connectorFrom: audit.c2AfterRoutingMonthlyUsd,
     },
     {
-      label: "4. Batch / Off-Peak",
+      label: "Batch or off-peak",
       start: audit.c4SelfServeMonthlyUsd,
       end: audit.c3AfterCachingMonthlyUsd,
       valueLabel: `-${formatUsd(audit.s4BatchMonthlyUsd)}`,
-      deltaLabel: `${audit.levers[3]?.savingsPctOfBaseline.toFixed(0)}%`,
-      fill: "#6366f1",
-      stroke: "#4338ca",
+      deltaLabel: `${audit.levers[3]?.savingsPctOfBaseline.toFixed(0) ?? "0"}%`,
+      kind: "savings",
+      fill: "#14b8a6",
+      connectorFrom: audit.c3AfterCachingMonthlyUsd,
     },
     {
-      label: "Self-Serve (C4)",
+      label: "Self-serve total",
       start: 0,
       end: audit.c4SelfServeMonthlyUsd,
       valueLabel: formatUsd(audit.c4SelfServeMonthlyUsd),
+      kind: "total",
       fill: "#475569",
-      stroke: "#334155",
+      connectorFrom: audit.c4SelfServeMonthlyUsd,
     },
     {
-      label: "5. Meterline (-20%)",
+      label: "Meterline commit",
       start: audit.c5MeterlineMonthlyUsd,
       end: audit.c4SelfServeMonthlyUsd,
       valueLabel: `-${formatUsd(audit.s5MeterlineMonthlyUsd)}`,
-      deltaLabel: `${audit.levers[4]?.savingsPctOfBaseline.toFixed(0)}%`,
-      fill: "#059669",
-      stroke: "#065f46",
+      deltaLabel: `${audit.levers[4]?.savingsPctOfBaseline.toFixed(0) ?? "0"}%`,
+      kind: "meterline",
+      fill: "#0f766e",
+      connectorFrom: audit.c4SelfServeMonthlyUsd,
     },
     {
-      label: "Meterline (C5)",
+      label: "Final monthly bill",
       start: 0,
       end: audit.c5MeterlineMonthlyUsd,
       valueLabel: formatUsd(audit.c5MeterlineMonthlyUsd),
+      kind: "total",
       fill: "#064e3b",
-      stroke: "#022c22",
+      connectorFrom: audit.c5MeterlineMonthlyUsd,
     },
   ];
 
-  const width = 680;
-  const labelWidth = 150;
-  const valueWidth = 120;
-  const barAreaWidth = width - labelWidth - valueWidth;
-  const rowHeight = 38;
-  const barHeight = 22;
-  const topPad = 16;
-  const height = topPad * 2 + rows.length * rowHeight;
+  const width = 720;
+  const labelWidth = 152;
+  const valueWidth = 148;
+  const rightPad = 12;
+  const barAreaWidth = width - labelWidth - valueWidth - rightPad;
+  const rowHeight = 40;
+  const barHeight = 20;
+  const topPad = 28;
+  const bottomPad = 16;
+  const height = topPad + bottomPad + rows.length * rowHeight;
 
   const scaleX = (val: number) =>
     labelWidth + Math.max(0, Math.min(1, val / baseline)) * barAreaWidth;
 
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+
   return (
-    <figure className="w-full overflow-x-auto">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="w-full min-w-[520px] h-auto"
-        role="img"
-        aria-labelledby="waterfall-title waterfall-desc"
-      >
-        <title id="waterfall-title">Monthly LLM Spend Waterfall Chart</title>
-        <desc id="waterfall-desc">
-          Baseline spend of {formatUsd(audit.c0BaselineMonthlyUsd)} reduced across
-          model downgrade, smart routing, prompt caching, batch or off-peak
-          scheduling, and Meterline committed capacity to{" "}
-          {formatUsd(audit.c5MeterlineMonthlyUsd)} per month.
-        </desc>
+    <figure className="w-full">
+      <div className="overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-auto w-full min-w-[540px]"
+          role="img"
+          aria-labelledby="waterfall-title waterfall-desc"
+          style={{ fontFamily: "var(--font-inter), Inter, system-ui, sans-serif" }}
+        >
+          <title id="waterfall-title">Monthly LLM spend waterfall chart</title>
+          <desc id="waterfall-desc">
+            Baseline monthly spend of {formatUsd(audit.c0BaselineMonthlyUsd)}{" "}
+            reduced by model downgrade ({formatUsd(audit.s1DowngradeMonthlyUsd)}),
+            smart routing ({formatUsd(audit.s2RoutingMonthlyUsd)}), prompt
+            caching ({formatUsd(audit.s3CachingMonthlyUsd)}), batch or off-peak
+            scheduling ({formatUsd(audit.s4BatchMonthlyUsd)}), and Meterline
+            committed capacity ({formatUsd(audit.s5MeterlineMonthlyUsd)}) to a
+            final monthly bill of {formatUsd(audit.c5MeterlineMonthlyUsd)}.
+          </desc>
 
-        {/* Baseline grid lines */}
-        {[0, 0.25, 0.5, 0.75, 1].map((tick) => {
-          const x = labelWidth + tick * barAreaWidth;
-          return (
-            <line
-              key={tick}
-              x1={x}
-              y1={topPad - 6}
-              x2={x}
-              y2={height - topPad + 6}
-              stroke="#e2e8f0"
-              strokeWidth={1}
-              strokeDasharray={tick === 0 ? undefined : "3 3"}
-            />
-          );
-        })}
+          {/* Hairline vertical grid lines and axis labels */}
+          {ticks.map((tick) => {
+            const x = labelWidth + tick * barAreaWidth;
+            const tickValue = tick * audit.c0BaselineMonthlyUsd;
+            const anchor =
+              tick === 0 ? "start" : tick === 1 ? "end" : "middle";
 
-        {rows.map((row, idx) => {
-          const y = topPad + idx * rowHeight;
-          const barY = y + (rowHeight - barHeight) / 2;
-          const xStart = scaleX(Math.min(row.start, row.end));
-          const xEnd = scaleX(Math.max(row.start, row.end));
-          const barW = Math.max(xEnd - xStart, row.end === row.start ? 2 : 4);
-          const isTotal =
-            row.label.startsWith("Baseline") ||
-            row.label.startsWith("Self-Serve") ||
-            row.label.startsWith("Meterline (C5)");
+            return (
+              <g key={tick}>
+                <line
+                  x1={x}
+                  y1={topPad - 4}
+                  x2={x}
+                  y2={height - bottomPad + 4}
+                  stroke={tick === 0 ? "#cbd5e1" : "#e4e7ec"}
+                  strokeWidth={1}
+                  strokeDasharray={tick === 0 ? undefined : "2 3"}
+                />
+                <text
+                  x={x}
+                  y={topPad - 12}
+                  textAnchor={anchor}
+                  fill="#64748b"
+                  fontSize={10.5}
+                  fontWeight={500}
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {formatUsd(tickValue)}
+                </text>
+              </g>
+            );
+          })}
 
-          return (
-            <g key={row.label}>
-              <text
-                x={labelWidth - 10}
-                y={barY + barHeight / 2 + 4}
-                textAnchor="end"
-                fill={isTotal ? "#0f172a" : "#334155"}
-                fontSize={12}
-                fontWeight={isTotal ? 700 : 500}
-              >
-                {row.label}
-              </text>
+          {rows.map((row, idx) => {
+            const y = topPad + idx * rowHeight;
+            const barY = y + (rowHeight - barHeight) / 2;
+            const xStart = scaleX(Math.min(row.start, row.end));
+            const xEnd = scaleX(Math.max(row.start, row.end));
+            const rawWidth = xEnd - xStart;
+            const barW =
+              row.end === row.start ? 2 : Math.max(rawWidth, 3);
+            const isTotal = row.kind === "total";
+            const isSubtotalDivider = idx === 4 || idx === 6;
 
-              <rect
-                x={xStart}
-                y={barY}
-                width={barW}
-                height={barHeight}
-                rx={4}
-                fill={row.fill}
-                stroke={row.stroke}
-                strokeWidth={0.75}
-              />
+            return (
+              <g key={row.label}>
+                {/* Subtle row divider before subtotal and final rows */}
+                {isSubtotalDivider && (
+                  <line
+                    x1={0}
+                    y1={y + rowHeight}
+                    x2={width}
+                    y2={y + rowHeight}
+                    stroke="#e4e7ec"
+                    strokeWidth={1}
+                  />
+                )}
 
-              <text
-                x={width - valueWidth + 12}
-                y={barY + barHeight / 2 + 4}
-                textAnchor="start"
-                fill={isTotal ? "#0f172a" : "#047857"}
-                fontSize={12}
-                fontWeight={700}
-                className="tabular-nums"
-              >
-                {row.valueLabel}
-                {row.deltaLabel ? ` (${row.deltaLabel})` : ""}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+                {/* Connector guide from previous row end to current row anchor */}
+                {row.connectorFrom !== undefined && idx > 0 && (
+                  <line
+                    x1={scaleX(row.connectorFrom)}
+                    y1={y - (rowHeight - barHeight) / 2}
+                    x2={scaleX(row.connectorFrom)}
+                    y2={barY}
+                    stroke="#94a3b8"
+                    strokeWidth={1}
+                    strokeDasharray="2 2"
+                  />
+                )}
 
-      {/* Screen-reader friendly reconciliation caption */}
-      <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                {/* Row label */}
+                <text
+                  x={labelWidth - 14}
+                  y={barY + barHeight / 2 + 4}
+                  textAnchor="end"
+                  fill={isTotal ? "#0c1222" : "#475569"}
+                  fontSize={12}
+                  fontWeight={isTotal ? 600 : 400}
+                >
+                  {row.label}
+                </text>
+
+                {/* Bar */}
+                <rect
+                  x={xStart}
+                  y={barY}
+                  width={barW}
+                  height={barHeight}
+                  rx={3}
+                  fill={row.fill}
+                />
+
+                {/* Direct value column on the right for zero overlap */}
+                <text
+                  x={width - rightPad}
+                  y={barY + barHeight / 2 + 4}
+                  textAnchor="end"
+                  fill={
+                    isTotal
+                      ? "#0c1222"
+                      : row.kind === "meterline"
+                        ? "#0f766e"
+                        : "#065f46"
+                  }
+                  fontSize={12}
+                  fontWeight={isTotal ? 600 : 500}
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {row.valueLabel}
+                  {row.deltaLabel ? ` (${row.deltaLabel})` : ""}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#e4e7ec] pt-3 text-xs text-[#64748b]">
         <span>
-          Additive pipeline — zero double-counting. Each lever runs on the
-          remaining spend after the previous lever.
+          Percentages show each lever as a share of the{" "}
+          <span className="tabular-nums">
+            {formatUsd(audit.c0BaselineMonthlyUsd)}/mo
+          </span>{" "}
+          baseline bill.
         </span>
-        <span className="font-mono text-slate-600">
-          Reconciliation diff: ${audit.reconciliationDiffUsd.toExponential(1)}
+        <span className="tabular-nums text-[#475569]">
+          Reconciled to ${audit.reconciliationDiffUsd.toExponential(1)}
         </span>
       </figcaption>
+
+      {/* Accessible data table fallback */}
+      <details className="mt-3 text-xs text-[#64748b]">
+        <summary className="cursor-pointer font-medium text-[#475569] hover:text-[#0c1222] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] focus-visible:ring-offset-2">
+          View waterfall data table
+        </summary>
+        <div className="mt-2 overflow-x-auto rounded-lg border border-[#e4e7ec]">
+          <table className="w-full min-w-[400px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#e4e7ec] bg-[#f7f8fa] text-[#64748b]">
+                <th scope="col" className="py-2 pl-3 pr-3 font-medium">
+                  Step
+                </th>
+                <th
+                  scope="col"
+                  className="px-3 py-2 text-right font-medium"
+                >
+                  Monthly change
+                </th>
+                <th
+                  scope="col"
+                  className="py-2 pl-3 pr-3 text-right font-medium"
+                >
+                  Remaining bill
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e4e7ec] bg-white">
+              <tr>
+                <td className="py-2 pl-3 pr-3 font-medium text-[#0c1222]">
+                  Baseline bill
+                </td>
+                <td className="px-3 py-2 text-right text-[#64748b]">
+                  Start
+                </td>
+                <td className="py-2 pl-3 pr-3 text-right font-medium text-[#0c1222] tabular-nums">
+                  {formatUsd(audit.c0BaselineMonthlyUsd)}
+                </td>
+              </tr>
+              {audit.levers.map((lever) => (
+                <tr key={lever.id}>
+                  <td className="py-2 pl-3 pr-3 text-[#475569]">
+                    {lever.label}
+                  </td>
+                  <td className="px-3 py-2 text-right font-medium text-[#065f46] tabular-nums">
+                    -{formatUsd(lever.savingsMonthlyUsd)} (
+                    {lever.savingsPctOfBaseline.toFixed(0)}%)
+                  </td>
+                  <td className="py-2 pl-3 pr-3 text-right text-[#0c1222] tabular-nums">
+                    {formatUsd(lever.costAfterMonthlyUsd)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </figure>
   );
 }
